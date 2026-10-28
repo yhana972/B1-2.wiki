@@ -5,8 +5,9 @@ Running Log의 실제 구현을 바탕으로 미션 체크리스트 16개 질문
 - [실행 앱](https://b1-2-flame.vercel.app/)
 - [소스 저장소](https://github.com/yhana972/B1-2)
 - [README](https://github.com/yhana972/B1-2/blob/main/running-log/README.md)
-- 코드 확인 기준: `4f4df67` — 러닝 거리 소수점 입력 허용
-- 아래 코드 링크는 설명 당시 커밋에 고정했습니다.
+- 코드 확인 기준: `f5fedd2` — Noto Sans KR 적용까지 반영
+- 아래 코드 링크는 설명 당시 커밋에 고정했습니다. 배포 CRUD 증거의 기준 커밋은 별도로 4f4df67이며, 이후 CSS와 폰트가 변경되어 증거 캡처와 현재 화면의 디자인은 다릅니다.
+- [주제별 목차](Home) · [배포 증거와 평가 보완](Deployment-and-Evidence) · [스타일과 폰트](UI-and-Styles)
 
 ## 항목 1 · 기능 동작
 
@@ -29,7 +30,7 @@ Running Log의 실제 구현을 바탕으로 미션 체크리스트 16개 질문
 
 `/runs/999999`는 상세 경로에 맞지만 해당 데이터가 없는 경우이고, `/abc`는 경로 자체가 없는 경우입니다. 두 상황을 각각 EmptyState와 NotFoundPage로 구분했습니다. `:id`는 라우트 정의의 매개변수 표시이며 실제 주소는 `/runs/3`처럼 씁니다.
 
-**보여줄 코드**: [App.jsx](https://github.com/yhana972/B1-2/blob/4f4df67/running-log/src/App.jsx), [main.jsx](https://github.com/yhana972/B1-2/blob/4f4df67/running-log/src/main.jsx)
+**보여줄 코드**: [App.jsx](https://github.com/yhana972/B1-2/blob/f5fedd2/running-log/src/App.jsx), [main.jsx](https://github.com/yhana972/B1-2/blob/f5fedd2/running-log/src/main.jsx)
 
 ### 1-2. 목록·상세·등록·수정·삭제가 모두 동작하는가?
 
@@ -47,7 +48,7 @@ Running Log의 실제 구현을 바탕으로 미션 체크리스트 16개 질문
 
 목록은 여러 개이므로 배열, 상세는 객체 또는 null로 관리합니다. maybeSingle()은 조건에 맞는 행이 없으면 data가 null이 될 수 있어서 `run === null`로 검사합니다. UPDATE와 DELETE는 ID 조건으로 대상을 한정하며, 반환된 배열이 비었으면 성공으로 이동하지 않고 오류로 처리합니다.
 
-**보여줄 코드**: [RunListPage.jsx](https://github.com/yhana972/B1-2/blob/4f4df67/running-log/src/pages/RunListPage.jsx), [useRun.js](https://github.com/yhana972/B1-2/blob/4f4df67/running-log/src/hooks/useRun.js), [RunForm.jsx](https://github.com/yhana972/B1-2/blob/4f4df67/running-log/src/components/RunForm.jsx), [RunDetailPage.jsx](https://github.com/yhana972/B1-2/blob/4f4df67/running-log/src/pages/RunDetailPage.jsx)
+**보여줄 코드**: [RunListPage.jsx](https://github.com/yhana972/B1-2/blob/f5fedd2/running-log/src/pages/RunListPage.jsx), [useRun.js](https://github.com/yhana972/B1-2/blob/f5fedd2/running-log/src/hooks/useRun.js), [RunForm.jsx](https://github.com/yhana972/B1-2/blob/f5fedd2/running-log/src/components/RunForm.jsx), [RunDetailPage.jsx](https://github.com/yhana972/B1-2/blob/f5fedd2/running-log/src/pages/RunDetailPage.jsx)
 
 ### 1-3. 로딩·에러·빈 상태를 일관되게 표시하는가?
 
@@ -57,9 +58,9 @@ Running Log의 실제 구현을 바탕으로 미션 체크리스트 16개 질문
 
 목록의 빈 상태는 `runs.length === 0`, 단건의 빈 상태는 `run === null`입니다. 조회 오류를 빈 데이터로 취급하지 않고 별도로 표시합니다. 저장과 삭제 실패도 ErrorState를 사용하지만, 조회 오류와 별도 state로 관리해서 기존 폼이나 기록을 유지합니다.
 
-Loading은 `role="status"`, ErrorState는 `role="alert"`로 메시지의 성격을 전달합니다. 필드별 입력 오류는 FormField에서 입력 근처에 표시합니다.
+Loading은 `role="status"`, ErrorState는 `role="alert"`로 메시지의 성격을 전달합니다. CSS에서 로딩·빈 결과는 차분한 글자색, 오류는 붉은 글자와 옅은 배경으로 구분합니다. 필드별 입력 오류는 FormField에서 입력 근처에 표시합니다.
 
-**보여줄 코드**: 각 페이지의 return 분기, [Loading.jsx](https://github.com/yhana972/B1-2/blob/4f4df67/running-log/src/components/Loading.jsx), [ErrorState.jsx](https://github.com/yhana972/B1-2/blob/4f4df67/running-log/src/components/ErrorState.jsx), [EmptyState.jsx](https://github.com/yhana972/B1-2/blob/4f4df67/running-log/src/components/EmptyState.jsx)
+**보여줄 코드**: 각 페이지의 return 분기, [Loading.jsx](https://github.com/yhana972/B1-2/blob/f5fedd2/running-log/src/components/Loading.jsx), [ErrorState.jsx](https://github.com/yhana972/B1-2/blob/f5fedd2/running-log/src/components/ErrorState.jsx), [EmptyState.jsx](https://github.com/yhana972/B1-2/blob/f5fedd2/running-log/src/components/EmptyState.jsx)
 
 ### 1-4. 필수값 검증·에러 메시지·제출 중 상태가 동작하는가?
 
@@ -78,7 +79,7 @@ handleSubmit에서 기본 폼 제출을 막고 다섯 필드의 필수값을 검
 
 현재 검증은 필수값 중심입니다. 시간의 분:초 형식, 음수 거리, 공백만 있는 페이스 같은 모든 도메인 규칙까지 검증하는 것은 아닙니다. 거리 input은 `step="0.01"`을 전달해 소수점 두 자리 입력을 허용하고, 분:초 시간은 text input으로 받습니다.
 
-**보여줄 코드**: RunForm의 handleChange·handleSubmit, [FormField.jsx](https://github.com/yhana972/B1-2/blob/4f4df67/running-log/src/components/FormField.jsx), [SubmitButton.jsx](https://github.com/yhana972/B1-2/blob/4f4df67/running-log/src/components/SubmitButton.jsx)
+**보여줄 코드**: RunForm의 handleChange·handleSubmit, [FormField.jsx](https://github.com/yhana972/B1-2/blob/f5fedd2/running-log/src/components/FormField.jsx), [SubmitButton.jsx](https://github.com/yhana972/B1-2/blob/f5fedd2/running-log/src/components/SubmitButton.jsx)
 
 ### 1-5. 배포 URL에서 전체 기능이 동작하는가?
 
@@ -93,7 +94,7 @@ Vercel에 배포했고 환경변수를 별도로 등록했습니다. 배포 앱�
 - 테스트 기록 ID 7의 삭제는 사용자가 확인했습니다. 브라우저 자동화가 확인 창에서 멈춘 것은 도구 제약이었으므로 자동화가 DELETE까지 통과했다고 기록하지 않습니다.
 - lint와 배포용 build도 통과했습니다.
 
-**보여줄 코드**: [vercel.json](https://github.com/yhana972/B1-2/blob/4f4df67/running-log/vercel.json), [배포 앱](https://b1-2-flame.vercel.app/)
+**보여줄 코드**: [vercel.json](https://github.com/yhana972/B1-2/blob/f5fedd2/running-log/vercel.json), [배포 앱](https://b1-2-flame.vercel.app/)
 
 ## 항목 2 · 구조와 재사용
 
@@ -150,7 +151,7 @@ Hook 코드를 공유한다고 state까지 공유하는 것은 아닙니다. 상
 
 children도 prop입니다. Header와 Navigation은 공통 구조로 사용하지만 현재 props를 받지 않으므로 위 8개에는 넣지 않았습니다. 재사용 가능하다는 것이 반드시 소스에 여러 번 직접 작성되어야 한다는 뜻은 아닙니다. RunForm 안의 SubmitButton도 작성·수정 화면에서 함께 사용됩니다.
 
-**보여줄 코드**: [components 폴더](https://github.com/yhana972/B1-2/tree/4f4df67/running-log/src/components)
+**보여줄 코드**: [components 폴더](https://github.com/yhana972/B1-2/tree/f5fedd2/running-log/src/components)
 
 ### 2-4. 공통 상태 UI를 코드에서 보여줄 수 있는가?
 
