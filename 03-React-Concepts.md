@@ -1,89 +1,107 @@
-# 항목 3 · React 동작 원리
+# 항목 3 · React 동작 원리 · 쉬운 설명
+
+낯선 단어는 [기초 개념 페이지](Components-and-Hooks)에서 먼저 확인하세요.
 
 ## 3-1. props와 state의 차이와 상태 위치를 설명할 수 있는가?
 
-**짧은 답변**
+**쉽게 이해하기**
 
-props는 부모가 자식에게 전달하는 값이고, state는 컴포넌트나 Hook이 관리하면서 변경할 수 있는 값입니다. 값이 필요한 범위에 맞춰 state를 두고 자식에게 값과 변경 함수를 props로 전달했습니다.
+state는 내가 기억하고 관리하는 정보이고, props는 다른 컴포넌트에게 전달받는 정보입니다. 안내 내용을 관리하는 직원과 그것을 전달받아 표시하는 안내 화면의 관계로 생각해 보세요.
 
-| 위치 | state | 이유 |
+**내 프로젝트에서는**
+
+RunForm이 “지금 저장 중인가?”를 isSubmitting이라는 state로 관리합니다. SubmitButton은 그 값을 props로 전달받아 저장 중 문구를 보여줍니다. 같은 정보도 RunForm 입장에서는 state, SubmitButton 입장에서는 props입니다.
+
+| 정보를 관리하는 곳 | 관리하는 state | 전달하는 곳 |
 | --- | --- | --- |
-| RunListPage | runs, loading, error | 목록 화면의 조회 상태 |
-| useRun | run, loading, error | 상세·수정에서 같은 단건 조회 로직 사용 |
-| RunForm | formData, errors, isSubmitting, submitError | 작성·수정 폼의 입력·검증·저장 상태 |
-| RunDetailPage | isDeleting, deleteError | 상세 화면에서만 필요한 삭제 상태 |
+| RunForm | 입력값, 검증 오류, 제출 상태 | FormField, SubmitButton |
+| RunListPage | 기록 목록, 로딩, 오류 | RunCard와 상태 UI |
+| useRun | 기록 한 개, 로딩, 오류 | 호출한 상세·수정 페이지 |
+| RunDetailPage | 삭제 중인지, 삭제 오류 | 삭제 버튼과 ErrorState |
 
-예를 들어 RunForm이 formData를 관리하고 FormField에 value와 onChange를 전달합니다. 사용자가 입력하면 FormField의 이벤트가 전달받은 handleChange를 실행하고, RunForm의 state를 변경합니다. FormField가 props를 직접 수정하지는 않습니다.
+자식이 props를 직접 고치지 않습니다. 입력칸에서 부모에게 받은 onChange 함수를 실행하면 부모의 코드가 state를 바꿉니다. props도 부모가 새 값을 보내면 바뀔 수 있습니다.
 
-```text
-RunForm의 formData → FormField의 value
-사용자 입력 → onChange → handleChange → setFormData
-           → RunForm 재렌더링 → 새 value 전달
-```
+**평가에서 이렇게 설명하기**
 
-수정 페이지의 run은 initialData prop으로 폼에 전달됩니다. 폼의 useState 초기값은 처음 마운트할 때 사용됩니다. 현재는 조회가 끝난 뒤 폼을 렌더링해 초기 데이터를 받습니다. initialData가 바뀌면 useState 초기값이 자동으로 매번 덮어써진다고 설명하면 안 됩니다.
+> RunForm이 입력값과 저장 상태를 state로 관리하고, 자식 입력칸과 버튼에는 props로 전달합니다. 입력 이벤트나 저장 응답으로 부모 state가 바뀌면 자식도 새 값을 받아 화면에 반영합니다.
 
-isEdit와 추천 BPM은 기존 값에서 계산할 수 있어 별도 state로 두지 않았습니다. key는 React가 목록 항목을 구분하는 특별한 값이므로 RunCard에서 쓸 id를 별도 prop으로 전달했습니다.
+**더 쉽게 복습하기**: [props와 state 기초 설명](Components-and-Hooks)
 
-## 3-2. useEffect 실행 시점과 의존성 배열을 설명할 수 있는가?
+## 3-2. useEffect는 언제 실행되고 의존성 배열은 무엇인가?
 
-**짧은 답변**
+**쉽게 이해하기**
 
-useEffect는 렌더링 결과가 반영된 뒤 외부 시스템과 동기화하는 로직을 실행할 때 사용했습니다. 목록은 처음 나타날 때 조회하고, 단건은 처음 나타날 때와 id가 바뀔 때 조회합니다.
+화면을 그리는 일과 서버에서 정보를 가져오는 일은 다릅니다. useEffect는 렌더링 결과가 반영된 뒤 외부 데이터와 맞추는 작업을 실행하는 데 사용합니다. 뒤에 붙는 배열은 “어떤 값이 바뀌면 이 작업을 다시 할지” 정하는 목록입니다.
 
-- RunListPage의 `[]`: 해당 마운트에서 초기 조회를 실행합니다. 페이지가 다시 마운트되면 다시 조회합니다.
-- useRun의 `[id]`: 최초 실행에 더해 이전 렌더링과 비교해 id가 달라지면 다시 실행합니다.
-- formData가 바뀌는 것만으로 useRun의 조회 Effect가 다시 실행되지는 않습니다.
-- id 변경으로 Effect를 다시 실행하기 전과 컴포넌트가 제거될 때 이전 cleanup이 실행됩니다.
+**내 프로젝트에서는**
 
-useRun은 Effect 안에서 `let ignore = false`를 만들고 cleanup에서 true로 바꿉니다. 늦은 응답이 도착해도 ignore가 true면 state 갱신을 건너뜁니다. 각 Effect 실행은 자기 ignore 변수를 가지며 네트워크 요청 자체를 취소하는 처리는 아닙니다.
+- 목록의 `[]`: 해당 페이지가 처음 마운트될 때 조회합니다. 마운트는 화면에 컴포넌트가 등장하는 것을 뜻합니다.
+- 단건의 `[id]`: 처음 조회하고, 이후 기록 번호가 바뀌면 다시 조회합니다.
+- 사용자가 폼의 거리만 바꿨다고 이 id 기반 조회가 다시 실행되는 것은 아닙니다.
 
-개발 환경에서는 main.jsx의 StrictMode 때문에 Effect의 setup과 cleanup을 추가 실행해 문제를 점검할 수 있습니다. 따라서 빈 의존성 배열이라고 개발 중에도 요청이 무조건 한 번뿐이라고 설명하지 않습니다.
+새 단건 요청을 시작하면 이전 기록과 오류를 비우고 로딩을 켭니다. 예전 3번 요청보다 새 4번 요청이 먼저 끝날 수 있어서, 이전 요청의 늦은 결과를 무시하도록 cleanup을 넣었습니다. cleanup은 이전 Effect를 정리하는 함수입니다. 네트워크 요청을 취소하는 것이 아니라 그 결과가 state를 바꾸지 못하게 합니다.
 
-Effect에 async 함수를 직접 전달하지 않고 내부 fetchRun을 async로 만든 이유는, Effect의 반환값을 Promise가 아닌 cleanup 함수로 유지하기 위해서입니다.
+개발 중 StrictMode에서는 Effect를 추가 실행해 점검할 수 있으므로 `[]`이면 모든 환경에서 요청이 딱 한 번뿐이라고 설명하지 않습니다.
 
-**보여줄 코드**: useRun.js의 `[id]`, ignore 조건, Effect에서 반환하는 cleanup
+**평가에서 이렇게 설명하기**
+
+> 목록은 마운트 시 조회하고, 단건 조회는 id가 바뀌면 다시 실행합니다. useRun의 의존성 배열은 [id]이고, cleanup으로 이전 요청의 늦은 응답을 무시해 새 기록을 덮어쓰지 않게 했습니다.
+
+**열어볼 코드**: [useRun.js](https://github.com/yhana972/B1-2/blob/0305b84/running-log/src/hooks/useRun.js)의 useEffect, `[id]`, return cleanup
 
 ## 3-3. 비동기 요청의 로딩·성공·실패·빈 상태를 어떻게 처리했는가?
 
-**짧은 답변**
+**쉽게 이해하기**
 
-요청을 시작할 때 로딩을 켜고 이전 오류·기록을 초기화합니다. 성공하면 data를 state에 넣고, 실패하면 오류 메시지를 저장합니다. finally에서 로딩을 끝낸 뒤 결과에 맞는 UI를 렌더링합니다.
+비동기는 요청한 결과를 기다리는 동안 다른 화면 동작도 계속할 수 있는 처리입니다. 택배를 주문하고 도착할 때까지 일상을 멈추지 않는 것과 비슷합니다. 결과를 기다린 뒤 성공·실패를 따로 처리합니다.
+
+**내 프로젝트에서는**
 
 ```text
-시작: loading=true, error='', run=null
-성공: run=data
-실패: error='조회 실패 안내'
-종료: loading=false
-화면 선택: loading → error → run 없음 → 성공 화면
+요청 시작: 기다리는 중 표시
+→ 응답 성공: 받은 기록 저장
+→ 응답 실패: 오류 안내 저장
+→ 요청 종료: 기다리는 중 표시 해제
+→ 화면이 기록·빈 결과·오류 중 알맞은 것을 보여줌
 ```
 
-try/catch/finally는 요청 결과별 흐름을 나눕니다. Supabase 응답의 error가 있으면 throw해서 catch로 보냅니다. await는 해당 async 함수의 다음 처리를 응답까지 기다리게 하며, 기다리는 동안 브라우저 전체가 멈추는 것은 아닙니다.
+try에는 시도할 요청, catch에는 실패 처리, finally에는 성공·실패에 공통으로 할 정리를 적었습니다. await는 그 함수 안에서 결과가 올 때까지 다음 처리를 기다리게 합니다. 브라우저 전체를 멈추지는 않습니다.
 
-최초 run이 null이어도 loading이 true이므로 처음부터 기록 없음 문구가 나오지 않습니다. 조회 성공 후 data가 null이면 기록 없음입니다. 실패하면 기록 없음보다 오류 분기가 먼저 선택됩니다.
+처음 run이 null이어도 loading이 true라서 곧바로 기록 없음 문구를 띄우지 않습니다. 오류를 먼저 검사하므로 실패를 빈 기록으로 오해하지 않습니다. 목록은 여러 개이므로 `[]`, 단건은 한 개이므로 객체 또는 null로 구분합니다.
 
-저장과 삭제는 isSubmitting·isDeleting으로 진행 중 UI를 처리합니다. 삭제 실패는 deleteError에 저장해 조회된 run을 유지하고 재시도할 수 있게 했습니다.
+**평가에서 이렇게 설명하기**
 
-## 3-4. state 변경이 렌더링으로 이어지는 지점을 3곳 이상 설명할 수 있는가?
+> 요청 시작 때 로딩을 켜고 성공하면 데이터를, 실패하면 오류를 저장합니다. finally에서 로딩을 끝낸 뒤 로딩·오류·빈 결과·성공 순으로 화면을 선택합니다.
 
-**짧은 답변**
+**열어볼 코드**: [useRun.js](https://github.com/yhana972/B1-2/blob/0305b84/running-log/src/hooks/useRun.js), [RunListPage.jsx](https://github.com/yhana972/B1-2/blob/0305b84/running-log/src/pages/RunListPage.jsx)
 
-입력, 검증 오류, 제출 중 버튼, 조회 결과, 삭제 상태에서 state가 화면에 반영되는 것을 보여줄 수 있습니다.
+## 3-4. state 변경이 화면 변화로 이어지는 지점을 3곳 이상 설명할 수 있는가?
 
-| 이벤트·결과 | state 변경 | 화면 변화 |
+**쉽게 이해하기**
+
+렌더링은 현재 정보에 맞는 화면 모습을 계산하는 과정입니다. React에 바뀐 정보를 알려주면 그 값에 맞춰 화면을 다시 계산하고 필요한 부분을 갱신합니다. 직접 HTML을 찾아 하나씩 수정하는 방식으로 구현하지 않았습니다.
+
+**내 프로젝트에서는**
+
+| 계기 | 바뀌는 state | 눈에 보이는 변화 |
 | --- | --- | --- |
-| 입력 변경 | setFormData | controlled input의 value 변경 |
-| 빈 필드 제출 | setErrors | 해당 필드 근처 오류 표시 |
-| 오류 필드 재입력 | setErrors로 해당 오류 비움 | 해당 안내 사라짐 |
-| 저장 시작·종료 | setIsSubmitting | 저장 중 문구 및 버튼 비활성화·복구 |
-| 목록 조회 성공 | setRuns | runs.map으로 카드 목록 표시 |
-| 단건 조회 완료 | setRun, setLoading | 로딩 대신 상세 또는 수정 폼 표시 |
-| 삭제 시작·실패 | setDeleting, setDeleteError | 삭제 중 문구, 버튼 상태, 오류 표시 |
+| 거리 입력 | formData | input의 거리 값이 바뀜 |
+| 빈 항목으로 제출 | errors | 빠진 항목 아래 안내가 나타남 |
+| 오류 항목 재입력 | errors의 해당 항목 | 해당 오류가 사라짐 |
+| 저장 시작 | isSubmitting | 저장 중... 표시, 버튼 잠김 |
+| 목록 응답 도착 | runs, loading | 로딩 대신 기록 카드 표시 |
+| 삭제 실패 | deleteError | 기록은 남고 실패 안내 표시 |
 
-state setter는 다음 렌더링을 요청합니다. React는 여러 변경을 묶을 수 있으므로 setter 호출마다 별도 화면 갱신이 반드시 한 번씩 일어난다고 설명하지 않습니다. 현재 함수 실행에서 읽는 state는 그 렌더링의 값이며, setter 바로 다음 줄에서 무조건 새 값으로 바뀌는 것도 아닙니다.
+BPM도 기록을 다시 받아 케이던스가 바뀌면 새 범위로 계산됩니다. 기존 값으로 계산할 수 있으므로 BPM 자체를 별도 state로 만들지는 않았습니다.
 
-BPM은 run.avg_cadence로 계산합니다. 수정 후 새 상세 데이터를 받아 run이 바뀌면 컴포넌트가 재렌더링되면서 계산 결과도 바뀝니다. BPM을 별도 state로 동기화할 필요가 없습니다.
+state를 바꾸는 함수는 다음 렌더링을 요청합니다. React가 여러 변경을 묶을 수 있어 함수 한 번 호출마다 반드시 화면이 한 번씩 바뀐다는 뜻은 아닙니다.
+
+**평가에서 이렇게 설명하기**
+
+> 입력값 변경, 필수값 오류 표시, 저장 중 버튼 변경, 조회 결과의 카드 표시에서 state가 렌더링에 반영됩니다. 예를 들어 isSubmitting이 true면 버튼을 비활성화하고 저장 중이라는 문구를 보여줍니다.
+
+**열어볼 코드**: [RunForm.jsx](https://github.com/yhana972/B1-2/blob/0305b84/running-log/src/components/RunForm.jsx)의 setter 호출과 return, [SubmitButton.jsx](https://github.com/yhana972/B1-2/blob/0305b84/running-log/src/components/SubmitButton.jsx)
 
 ---
 
-[Wiki 홈](Home) · [전체 질문 모음](B1-2-Learning-Guide) · [실행 증거](Deployment-and-Evidence)
+[Wiki 홈](Home) · [전체 질문 16개](B1-2-Learning-Guide) · [배포 증거](Deployment-and-Evidence)

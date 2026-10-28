@@ -1,59 +1,71 @@
-# 항목 4 · 전체 흐름과 선택 이유
+# 항목 4 · 전체 흐름과 선택 이유 · 쉬운 설명
+
+낯선 단어는 [기초 개념 페이지](Components-and-Hooks)에서 먼저 확인하세요.
 
 ## 4-1. 라우팅 → 컴포넌트 → 상태 → 이벤트 → 렌더링을 한 기능으로 설명할 수 있는가?
 
-**짧은 답변: 수정 기능 예시**
+**쉽게 이해하기**
 
-상세의 수정 Link를 누르면 `/runs/:id/edit`에 맞는 RunEditPage가 렌더링됩니다. 페이지가 id를 읽고 useRun으로 기존 기록을 가져옵니다. 성공하면 initialData와 mode를 RunForm에 전달합니다. 사용자가 입력하면 formData가 바뀌고, 제출하면 검증과 UPDATE를 수행합니다. 성공 후 상세로 이동해 다시 조회한 값을 표시합니다.
+주소는 “어떤 화면인가”, 컴포넌트는 “화면을 무엇으로 만들까”, state는 “지금 어떤 정보를 기억하나”, 이벤트는 “사용자가 무엇을 했나”, 렌더링은 “그 결과 화면이 어떻게 보이나”에 해당합니다.
+
+각 용어를 따로 외우기보다 기록 하나를 수정하는 과정을 따라가면 연결됩니다.
+
+**내 프로젝트에서는: 기록 3번 수정**
 
 ```text
-상세의 기록 수정 Link
-→ /runs/3/edit
-→ App의 Route가 RunEditPage 선택
-→ useParams로 '3' 읽기
-→ useRun('3')에서 조회 상태 관리 및 SELECT
-→ 로딩 UI → 기록이 있으면 RunForm 렌더링
-→ initialData={run}, mode="edit"
-→ 입력 이벤트 → setFormData → 입력값 재렌더링
-→ 제출 이벤트 → 검증 → setIsSubmitting(true)
-→ SubmitButton이 저장 중 상태 표시
-→ recordData 생성 → ID 조건 UPDATE
-→ 오류 및 수정 결과 0개 검사
-→ 성공 시 navigate('/runs/3')
-→ RunDetailPage와 useRun으로 다시 조회
-→ 갱신된 기록과 추천 BPM 표시
+1. 상세의 기록 수정 링크 클릭
+2. /runs/3/edit 주소에 맞는 RunEditPage 선택
+3. 주소에서 기록 번호 '3' 읽기
+4. useRun으로 3번 기록 요청, 로딩 표시
+5. 응답을 받아 기록이 있으면 RunForm 표시
+6. 기존 값과 수정 모드를 props로 전달
+7. 사용자가 거리 변경 → formData 변경 → input 표시 변경
+8. 수정하기 클릭 → 필수값 확인 → 저장 중 버튼 표시
+9. 현재 입력값으로 DB의 3번 기록 UPDATE
+10. 오류와 수정 결과 확인
+11. 성공하면 /runs/3으로 이동
+12. 상세가 다시 조회해 변경된 값과 BPM 표시
 ```
 
-formData에서는 avgPace·avgCadence를 사용하고 DB 요청에서는 avg_pace·avg_cadence로 변환합니다. formData는 현재 편집값, initialData는 최초에 받은 기존 기록입니다. 저장할 때 initialData를 그대로 보내면 사용자가 바꾼 값이 반영되지 않으므로 현재 formData로 recordData를 만듭니다.
+initialData는 처음 불러온 기록이고 formData는 사용자가 현재 편집하는 값입니다. 저장할 때는 변경된 formData를 보내야 합니다. DB의 avg_cadence와 폼의 avgCadence처럼 이름이 다른 값도 요청 전에 맞춥니다.
 
-성공 후 이전 화면의 state를 전역으로 공유해 갱신하는 방식이 아니라, 이동한 페이지가 원격 데이터를 재조회하는 방식입니다.
+성공 후 전역으로 모든 화면의 데이터를 바꾸는 방식은 아닙니다. 이동한 페이지가 DB에서 다시 읽어서 최신 결과를 보여줍니다.
 
-## 4-2. Supabase를 선택한 이유와 연동의 어려움을 설명할 수 있는가?
+**평가에서 이렇게 설명하기**
 
-**선택 이유를 설명하는 답변 예시**
+> 수정 주소로 이동하면 페이지가 ID로 기존 기록을 가져와 폼에 전달합니다. 입력 이벤트가 formData를 바꾸고, 제출하면 검증과 UPDATE를 실행합니다. 성공 후 상세로 이동해 데이터를 다시 조회하면서 변경된 기록과 BPM이 표시됩니다.
 
-이 미션의 중심은 React의 컴포넌트·state·이벤트와 비동기 UI를 이해하는 것이어서, 서버를 직접 만드는 대신 원격 DB CRUD를 연결할 수 있는 Supabase를 사용했습니다. running_records라는 하나의 핵심 테이블로 범위를 제한하고 React 쪽 데이터 흐름에 집중했습니다.
+**열어볼 코드**: [App.jsx](https://github.com/yhana972/B1-2/blob/0305b84/running-log/src/App.jsx) → [RunEditPage.jsx](https://github.com/yhana972/B1-2/blob/0305b84/running-log/src/pages/RunEditPage.jsx) → [useRun.js](https://github.com/yhana972/B1-2/blob/0305b84/running-log/src/hooks/useRun.js) → [RunForm.jsx](https://github.com/yhana972/B1-2/blob/0305b84/running-log/src/components/RunForm.jsx)
 
-Firebase와의 성능 비교나 실험을 한 것은 아니므로 그런 경험이 있었다고 주장하지 않습니다. 선택 이유는 프로젝트 목표와 실제 사용 범위로 설명합니다.
+## 4-2. Supabase를 선택한 이유와 연동 중 어려움을 설명할 수 있는가?
 
-**실제로 겪은 문제와 해결**
+**쉽게 이해하기**
 
-| 문제 | 원인과 해결 | 배운 점 |
+DB는 기록을 보관하는 저장소입니다. 이 과제는 React 화면과 데이터 흐름을 배우는 것이 중심이므로 서버를 직접 만드는 대신 Supabase로 원격 저장소를 연결했습니다. 여러 저장소의 성능을 비교 실험했다고 말할 필요는 없습니다.
+
+RLS는 “이 요청이 어떤 기록을 읽거나 바꿔도 되는가”를 정하는 DB 접근 규칙입니다. 클라이언트 코드가 맞아도 이 규칙에 허용되지 않으면 원하는 행이 바뀌지 않을 수 있습니다.
+
+**내 프로젝트에서 실제로 겪은 문제**
+
+| 증상 | 알아낸 원인 | 고친 방법 |
 | --- | --- | --- |
-| UPDATE 후 이동하지만 값은 그대로 | 응답이 data: [], error: null이었고 UPDATE 정책이 없었음. 공용 데모의 anon UPDATE 정책 추가 후 수정됨 | 오류가 없다는 것과 실제 행이 수정됐다는 것은 다름 |
-| 권한·대상 문제를 성공 처리할 수 있음 | UPDATE·DELETE 뒤 select로 결과를 받고 길이가 0이면 오류 처리 | 성공 여부는 반환 결과까지 확인 |
-| 단건이 없을 때 예외 | 객체 또는 null인 run에 length 접근. run === null로 변경 | 목록 배열과 단건 객체의 자료형 구분 |
-| DB와 폼 이름 불일치 | avg_pace와 avgPace, avg_cadence와 avgCadence를 저장·초기값 단계에서 매핑 | 경계에서 데이터 형식을 변환 |
-| 수정 폼에 시간이 비어 보임 | '45:10' 문자열을 number input에 표시하려 함. 시간은 text와 분:초 라벨로 변경 | input 타입과 저장값 형식을 맞추기 |
-| 소수점 거리 제출이 막힐 수 있음 | number input의 기본 step이 1. FormField에 step prop을 추가하고 거리에서 0.01 전달 | 브라우저 기본 검증도 확인 |
-| 상세 URL 새로고침 문제 예방 | Vercel rewrites로 index.html에 연결 | 서버 주소 처리와 클라이언트 라우팅은 역할이 다름 |
+| 수정 후 화면은 이동했지만 값은 그대로 | UPDATE 정책 없음. 응답은 data: [], error: null | 공용 데모 UPDATE 정책 추가, 수정 결과 0개도 실패 처리 |
+| 없는 기록에서 오류 | 객체 또는 null인 run에 length 접근 | run === null로 확인 |
+| 수정 폼의 시간이 비어 보임 | 45:10을 숫자 전용 input에 넣음 | 시간은 text input 사용 |
+| 3.21 km 제출 제한 | 숫자 input 기본 간격이 1 | 거리 step을 0.01로 지정 |
 
-**공용 데모의 범위**
+이 경험에서 **오류가 없다는 말과 실제 기록이 바뀌었다는 말은 다르다**는 것을 배웠습니다. 그래서 수정·삭제 결과도 확인합니다.
 
-현재는 로그인과 소유자 구분이 없는 학습용 공용 데모입니다. RLS를 켠 상태에서 anon의 조회·작성·수정·삭제를 허용했으며, 누구나 테스트 기록을 바꿀 수 있습니다. 개인별 비공개 러닝 서비스의 권한 설계를 완성했다고 설명하지 않습니다. 향후 실제 개인 기록 서비스로 확장하려면 인증·소유자 컬럼과 소유자 기반 정책이 필요합니다.
+현재는 로그인 없는 공용 테스트 앱입니다. 누구나 테스트 기록을 수정·삭제할 수 있으므로 개인별 비공개 서비스의 권한을 완성했다고 설명하지 않습니다. 개인 서비스로 확장하려면 로그인과 소유자 구분이 필요합니다.
 
-환경변수 파일은 Git에서 제외하고 배포 환경에도 별도로 등록했습니다. VITE_ 환경변수와 publishable key는 브라우저에 포함될 수 있으므로, 환경변수 파일을 숨기는 것만으로 데이터 접근이 보호되는 것은 아닙니다. 접근 범위는 서버의 정책으로 제어합니다. secret·service role key는 프론트엔드에 넣지 않습니다.
+실제 키 값은 .env.local에 두고 Git에서는 제외했습니다. VITE_ 설정은 브라우저 코드에 포함되므로 파일을 숨기는 것만으로 DB 접근을 보호하는 것은 아닙니다. 브라우저용 publishable key와 DB 정책을 사용하고 secret key는 넣지 않습니다.
+
+**평가에서 이렇게 설명하기**
+
+> React 학습에 집중하려고 서버를 직접 만들지 않고 Supabase로 원격 CRUD를 연결했습니다. UPDATE 정책이 없어 수정 결과가 0개인 문제를 겪었고, 응답을 확인해 원인을 찾았습니다. 정책 설정과 결과 검사로 고쳤으며 현재는 공용 테스트 앱이라는 범위를 명확히 했습니다.
+
+**열어볼 자료**: [README의 Supabase 설명](https://github.com/yhana972/B1-2/blob/main/running-log/README.md), [쿼리 주석이 있는 RunForm.jsx](https://github.com/yhana972/B1-2/blob/0305b84/running-log/src/components/RunForm.jsx)
 
 ---
 
-[Wiki 홈](Home) · [전체 질문 모음](B1-2-Learning-Guide) · [실행 증거](Deployment-and-Evidence)
+[Wiki 홈](Home) · [전체 질문 16개](B1-2-Learning-Guide) · [배포 증거](Deployment-and-Evidence)
