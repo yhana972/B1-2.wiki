@@ -1,6 +1,7 @@
 ## Running Log
 
 - [홈·목차](Home)
+- [기초: 컴포넌트와 Hook](Components-and-Hooks)
 - [1. 기능 동작](01-Features)
 - [2. 구조와 재사용](02-Architecture)
 - [3. React 동작 원리](03-React-Concepts)
