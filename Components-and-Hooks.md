@@ -254,6 +254,156 @@ Running Log는 JSX가 들어 있는 컴포넌트를 `.jsx`, 화면 마크업 없
 3. JSX의 `{}` 안에 `if` 문을 그대로 넣는 대신 어떤 방식을 사용할 수 있나요?
 4. `<Button>`과 `<button>`은 왜 다르게 해석되나요?
 
+## 10. props와 state의 차이 — 처음 배우는 사람을 위한 설명
+
+### 먼저 “값”이란 무엇일까?
+
+화면에는 날짜, 거리, 버튼 문구 같은 정보가 보입니다. 코드에서는 이런 정보를 **값**이라고 부릅니다. props와 state는 어떤 정보가 어디에서 왔고, 누가 관리하는지 구분하는 개념입니다.
+
+- **props**: 다른 컴포넌트가 나에게 전달한 값입니다.
+- **state**: 내가 기억하고 관리하면서 바꿀 수 있는 값입니다.
+
+여기서 “나”는 지금 설명하고 있는 컴포넌트입니다. 같은 정보도 어느 컴포넌트에서 보느냐에 따라 state 또는 props일 수 있습니다.
+
+### 비유: 주문을 관리하는 직원과 안내 화면
+
+직원에게 “현재 주문이 준비 중인가?”를 기록하는 메모가 있다고 생각해 보세요.
+
+1. 직원은 주문을 받으면 메모를 “준비 중”으로 바꿉니다.
+2. 안내 화면에는 “준비 중입니다”라고 표시하라고 전달합니다.
+3. 준비가 끝나면 직원이 메모를 바꾸고, 안내 화면에도 새 안내를 전달합니다.
+
+직원이 관리하는 메모는 **state**, 안내 화면이 직원에게 전달받은 내용은 **props**에 비유할 수 있습니다. 안내 화면이 전달받은 내용을 몰래 고치는 대신, 관리하는 쪽이 값을 바꾸고 다시 전달하는 방식입니다.
+
+실제 React에서 컴포넌트는 사람처럼 판단하는 것이 아니라 작성한 코드와 이벤트에 따라 동작합니다. 이 비유는 **정보를 관리하는 곳과 받아 보여주는 곳의 관계**를 이해하기 위한 것입니다.
+
+### Running Log에서는 어떻게 쓰이나?
+
+부모와 자식은 화면을 포함하는 관계입니다. RunForm 안에 SubmitButton이 있으므로 RunForm을 부모, SubmitButton을 자식이라고 부릅니다.
+
+RunForm은 저장 요청을 보내는 곳이므로 “지금 저장 중인가?”를 관리합니다.
+
+```jsx
+// RunForm 안: 내가 관리하는 state
+const [isSubmitting, setIsSubmitting] = useState(false)
+```
+
+- isSubmitting: 현재 저장 중인지 기억하는 값입니다.
+- false: 처음에는 저장 중이 아니라는 뜻입니다.
+- setIsSubmitting: 이 값을 바꿔 달라고 React에 요청하는 함수입니다.
+
+RunForm은 버튼에게 저장 상태와 문구를 전달합니다.
+
+```jsx
+// RunForm 안: 자식에게 props 전달
+<SubmitButton
+  isSubmitting={isSubmitting}
+  label="기록하기"
+/>
+```
+
+버튼은 전달받은 props를 사용해 화면을 표시합니다.
+
+```jsx
+// SubmitButton 안: 부모에게 받은 props 사용
+function SubmitButton({ isSubmitting, label }) {
+  return (
+    <button type="submit" disabled={isSubmitting}>
+      {isSubmitting ? '저장 중...' : label}
+    </button>
+  )
+}
+```
+
+같은 isSubmitting이라는 정보가 **RunForm에서는 state**, **SubmitButton에서는 props**입니다. 버튼은 저장 요청의 시작과 끝을 직접 판단하지 않고, 전달받은 값에 따라 문구와 비활성화 상태를 바꿉니다.
+
+### 버튼이 바뀌는 과정을 차례대로 보면
+
+```text
+처음
+RunForm의 state: false
+→ 버튼에 false 전달
+→ “기록하기” 표시, 클릭 가능
+
+제출 시작
+setIsSubmitting(true)
+→ React가 다음 화면을 다시 계산
+→ 버튼에 true 전달
+→ “저장 중...” 표시, 버튼 비활성화
+
+요청 종료
+setIsSubmitting(false)
+→ 새 값으로 다시 표시
+→ 버튼이 계속 화면에 있다면 원래 문구와 활성 상태로 복구
+```
+
+성공하면 다른 페이지로 이동해 기존 버튼이 화면에서 사라질 수 있습니다. 실패하면 같은 폼을 유지하고 다시 제출할 수 있습니다.
+
+“화면을 다시 계산해 보여주는 과정”을 **렌더링**이라고 합니다. state가 바뀌면 React가 새 값으로 UI를 계산하고, 실제 화면에서 필요한 부분을 반영합니다. 페이지 전체를 새로고침하는 것과는 다릅니다.
+
+### 입력 필드도 같은 원리다
+
+FormField에 입력값을 표시하지만, 입력값 전체를 기억하는 곳은 부모 RunForm입니다.
+
+```text
+RunForm이 formData에 거리 값을 기억
+→ FormField에 value로 전달
+→ 사용자가 거리 입력
+→ FormField가 전달받은 onChange 함수 호출
+→ RunForm의 handleChange가 formData 갱신
+→ 새 거리 값을 FormField에 다시 전달
+```
+
+이처럼 input의 값이 React state와 연결되어 있는 것을 **controlled input**이라고 부릅니다.
+
+props에는 글자나 숫자뿐 아니라 함수도 전달할 수 있습니다. onChange는 “입력이 바뀌면 이 함수를 실행해 주세요”라는 전달입니다. 자식이 부모 state를 직접 수정하는 대신, 부모가 전달한 함수를 호출하면 부모의 코드가 state를 갱신합니다.
+
+### 차이 비교표
+
+| 궁금한 점 | props | state |
+| --- | --- | --- |
+| 어디서 오는가? | 주로 부모 컴포넌트가 전달 | 컴포넌트에서 useState 등으로 관리 |
+| 누가 바꾸는가? | 받는 쪽은 직접 수정하지 않음. 전달하는 쪽에서 새 값 전달 | 관리하는 쪽에서 setter로 갱신 |
+| 언제 사용하는가? | 자식에게 표시할 정보나 함수를 줄 때 | 입력값·저장 중 여부·조회 결과를 기억할 때 |
+| Running Log 예 | SubmitButton의 label, FormField의 value | RunForm의 formData, errors, isSubmitting |
+| 값이 달라질 수 있나? | 가능. 부모가 새 값을 전달할 수 있음 | 가능. 이벤트나 응답에 따라 갱신 |
+
+**props는 영원히 고정된 값이라는 뜻이 아닙니다.** 받는 컴포넌트가 직접 바꾸지 않는다는 뜻입니다.
+
+### 왜 값을 바로 바꾸지 않고 setter를 쓰나?
+
+```jsx
+setIsSubmitting(true)
+```
+
+이 함수는 값을 바꾸겠다는 사실을 React에 알리고 다음 렌더링을 요청합니다. 일반 변수에 값을 대입하는 것만으로는 React에 화면 변경을 요청하지 못합니다. 객체 state도 원래 객체를 직접 바꾸는 대신 새로운 객체를 만들어 setter에 전달합니다.
+
+setter를 호출한 다음 줄에서 현재 함수가 읽는 값이 즉시 바뀐다고 생각하면 안 됩니다. 현재 실행 중인 코드는 해당 렌더링의 값을 사용하고, 새 값은 다음 렌더링에 반영됩니다.
+
+### state는 어디에 두면 될까?
+
+**그 값을 관리해야 하는 가장 가까운 공통 위치**를 먼저 생각하면 됩니다.
+
+- 폼의 여러 입력값과 검증은 RunForm이 관리합니다.
+- 각 FormField는 값과 변경 함수를 받아 표시합니다.
+- 상세·수정의 단건 조회 로직은 useRun으로 묶었습니다. 두 페이지의 Hook 호출은 독립적인 state를 갖습니다.
+- 단순히 props로 계산 가능한 값은 별도 state가 꼭 필요하지 않습니다. 예를 들어 isEdit는 mode로, BPM 범위는 케이던스로 계산합니다.
+
+모든 값을 앱 최상단에 몰아두거나, 전달받은 props를 전부 state에 복사할 필요는 없습니다. 현재 수정 폼이 initialData를 state 초기값으로 사용하는 것은 **기존 기록을 편집할 입력값을 만들기 위해서**입니다. useState의 초기값은 첫 마운트에 사용되며 props가 바뀔 때마다 자동으로 입력값을 덮어쓰는 것은 아닙니다.
+
+### 평가에서 말할 짧은 답변
+
+> props는 부모가 자식에게 전달하는 값이고, state는 컴포넌트가 기억하고 관리하는 값입니다. 제 프로젝트에서는 RunForm이 입력값과 저장 중 상태를 state로 관리하고, FormField와 SubmitButton에는 그 값을 props로 전달합니다. 입력이나 저장 응답으로 부모 state가 바뀌면 자식도 새 props를 받아 화면을 갱신합니다. props도 바뀔 수 있지만 받는 자식이 직접 수정하는 것은 아닙니다.
+
+### 이해도 확인 질문
+
+1. RunForm의 isSubmitting과 SubmitButton의 isSubmitting은 왜 같은 이름이어도 state와 props로 구분하나요?
+2. label은 props이므로 평생 바뀔 수 없다는 설명은 맞나요?
+3. FormField의 입력값을 실제로 기억하는 곳은 어디인가요?
+4. 자식이 부모에게 받은 onChange를 실행하는 것과 props를 직접 수정하는 것은 어떻게 다른가요?
+
+답변의 핵심은 각각 **관찰하는 컴포넌트와 관리 주체**, **부모가 새 값 전달 가능**, **RunForm의 formData**, **부모의 갱신 함수를 호출하는 관계**입니다.
+
 ## 코드와 공식 학습 자료
 
 - [SubmitButton.jsx](https://github.com/yhana972/B1-2/blob/b41d347/running-log/src/components/SubmitButton.jsx)
