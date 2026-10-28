@@ -171,6 +171,89 @@ useEffect 안의 async 조회 함수는 일반 함수이며, 그 안에서 useSt
 
 직접 설명한 뒤 위 내용을 다시 읽어보세요. 2번은 SubmitButton / useRun, 3번은 UI를 반환하는 컴포넌트가 Hook을 사용하는 관계, 4번은 독립적인 state, 5번은 이미 만든 state의 갱신과 Hook 호출 위치의 차이입니다.
 
+## 9. JSX란?
+
+JSX는 JavaScript 코드 안에서 HTML과 비슷한 모양으로 UI를 표현하는 문법 확장입니다. 컴포넌트가 어떤 화면을 보여줄지 읽기 쉽게 작성할 수 있습니다. HTML 문자열을 그대로 넣는 것이 아니며, JSX 자체가 컴포넌트나 Hook인 것도 아닙니다.
+
+### Running Log의 실제 예
+
+```jsx
+function SubmitButton({ isSubmitting, label }) {
+  return (
+    <button type="submit" disabled={isSubmitting}>
+      {isSubmitting ? '저장 중...' : label}
+    </button>
+  )
+}
+```
+
+- `function SubmitButton(...)`: JavaScript로 정의한 컴포넌트 함수입니다.
+- `<button ...>...</button>`: 함수가 반환하는 UI를 JSX로 표현한 부분입니다.
+- `{isSubmitting}`: JavaScript 값을 버튼 속성에 전달합니다.
+- `{isSubmitting ? '저장 중...' : label}`: JavaScript 표현식을 계산해 표시할 내용을 정합니다.
+
+**컴포넌트는 화면을 구성하는 단위이고, JSX는 그 화면을 표현할 때 사용하는 문법입니다.** Hook은 컴포넌트에서 state 같은 기능을 사용할 때 호출하는 함수이므로 서로 역할이 다릅니다.
+
+### 브라우저에는 어떻게 전달되나?
+
+```text
+작성한 JSX
+→ Vite의 React 변환 과정에서 JavaScript로 변환
+→ React가 렌더링할 요소를 해석
+→ 필요한 DOM을 생성·갱신
+→ 브라우저 화면에 표시
+```
+
+브라우저가 JSX를 그대로 실행하는 것은 아닙니다. JSX는 빌드 도구가 JavaScript 호출로 변환합니다. JSX를 작성했다고 바로 DOM 요소가 생기는 것도 아니며, React의 렌더링과 DOM 반영 과정을 거칩니다. React에서 JSX는 편리한 표현 방법이지만 필수 문법은 아닙니다.
+
+### HTML과 비슷하지만 다른 규칙
+
+| 구분 | JSX 예시 | 설명 |
+| --- | --- | --- |
+| CSS 클래스 | `className="run-form"` | HTML의 class 대신 className 사용 |
+| label 연결 | `htmlFor="distance"` | HTML의 for 대신 htmlFor 사용 |
+| JavaScript 값 | `value={formData.distance}` | 중괄호 안에 값이나 계산식 넣기 |
+| 이벤트 | `onClick={handleDelete}` | 실행할 함수를 전달 |
+| 태그 닫기 | `<input />` | 자식이 없는 태그도 닫기 |
+| 컴포넌트 | `<SubmitButton />` | 대문자로 시작하면 React 컴포넌트 |
+| HTML 요소 | `<button>` | 소문자로 시작하면 기본 요소 |
+| 주석 | `{/* 설명 */}` | JSX 자식 영역 안의 주석 문법 |
+
+중괄호 안에는 계산 결과를 얻는 **표현식**을 넣습니다. `if` 문 자체를 JSX 중괄호 안에 쓰는 대신 삼항 연산자나 `&&`를 사용하거나, return 전에 조건을 처리합니다.
+
+```jsx
+// 오류 문자열이 있을 때만 컴포넌트 표시
+{submitError && <ErrorState message={submitError} />}
+```
+
+`onClick={handleDelete}`는 함수를 전달하는 것이고, `onClick={handleDelete()}`는 렌더링 중 그 함수를 즉시 호출하는 표현입니다. JSX 안에서도 JavaScript의 실행 규칙이 적용됩니다.
+
+여러 형제 요소를 한 묶음으로 반환할 때는 부모 요소나 Fragment를 사용합니다.
+
+```jsx
+<>
+  <RunCard id={run.id} date={run.date} />
+  <p>추천 음악 BPM</p>
+</>
+```
+
+위 코드는 Fragment 설명용 축약입니다. 실제 RunCard에는 거리·시간·케이던스 등 필요한 props도 전달합니다. `<>...</>`는 DOM에 불필요한 div를 추가하지 않고 요소들을 묶습니다.
+
+### .js와 .jsx의 차이도 알아두기
+
+Running Log는 JSX가 들어 있는 컴포넌트를 `.jsx`, 화면 마크업 없이 조회 로직을 반환하는 useRun을 `.js` 파일로 두었습니다. 확장자는 도구가 파일을 해석하도록 돕는 관례이며, `.jsx` 파일이라는 이유만으로 자동으로 컴포넌트가 되는 것은 아닙니다.
+
+### 평가에서 말할 짧은 답변
+
+> JSX는 JavaScript 안에서 HTML과 비슷한 모양으로 UI를 작성하는 문법 확장입니다. 제 코드에서는 RunForm의 input이나 SubmitButton의 button을 JSX로 표현하고, 중괄호로 state와 props를 연결했습니다. JSX는 브라우저에서 직접 실행되지 않고 빌드 과정에서 JavaScript로 변환되며, React가 그 결과를 이용해 화면을 렌더링합니다.
+
+### 이해도 확인
+
+1. SubmitButton 함수와 그 안의 JSX는 각각 무엇인가요?
+2. `label="기록하기"`와 `label={buttonLabel}`은 어떻게 다른가요?
+3. JSX의 `{}` 안에 `if` 문을 그대로 넣는 대신 어떤 방식을 사용할 수 있나요?
+4. `<Button>`과 `<button>`은 왜 다르게 해석되나요?
+
 ## 코드와 공식 학습 자료
 
 - [SubmitButton.jsx](https://github.com/yhana972/B1-2/blob/b41d347/running-log/src/components/SubmitButton.jsx)
